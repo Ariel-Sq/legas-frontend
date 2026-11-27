@@ -4,7 +4,8 @@ import { whatsappUrl } from '@/lib/whatsapp';
 import { buildProductInquiryMessage } from '@/lib/whatsapp';
 import { useProductInquiry } from '@/components/product-inquiry-context';
 
-const DEFAULT_MESSAGE = 'Hola Legas, tengo una consulta sobre…';
+const DEFAULT_MESSAGE =
+  'Hola, quería más información sobre Legas Muebles.';
 
 export function WhatsAppFab() {
   const { product } = useProductInquiry();
