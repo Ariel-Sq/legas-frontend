@@ -1,11 +1,18 @@
 'use client';
 
 import { whatsappUrl } from '@/lib/whatsapp';
+import { buildProductInquiryMessage } from '@/lib/whatsapp';
+import { useProductInquiry } from '@/components/product-inquiry-context';
 
 const DEFAULT_MESSAGE = 'Hola Legas, tengo una consulta sobre…';
 
 export function WhatsAppFab() {
-  const message = process.env.NEXT_PUBLIC_WHATSAPP_MESSAGE || DEFAULT_MESSAGE;
+  const { product } = useProductInquiry();
+  // On a product page the message carries the name, price and link, so the
+  // shop knows exactly which piece the person is asking about.
+  const message = product
+    ? buildProductInquiryMessage(product.name, product.price, undefined, product.url)
+    : process.env.NEXT_PUBLIC_WHATSAPP_MESSAGE || DEFAULT_MESSAGE;
   const href = whatsappUrl(message);
 
   return (

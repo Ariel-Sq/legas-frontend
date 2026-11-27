@@ -31,17 +31,22 @@ export function buildProductInquiryMessage(
   productName: string,
   price?: number,
   quantity?: number,
+  url?: string,
 ): string {
   const qty = quantity && quantity > 1 ? ` (cantidad ${quantity})` : '';
   const priceStr =
     typeof price === 'number' ? ` (${formatPrice(price)})` : '';
-  return `Hola Legas, me interesa "${productName}"${priceStr}${qty}. ¿Me podés dar más info?`;
+  const link = url ? `\n\n${url}` : '';
+  return `Hola Legas, me interesa "${productName}"${priceStr}${qty}. ¿Me podés dar más info?${link}`;
 }
 
 export function whatsappProductInquiryUrl(
   productName: string,
   price?: number,
   quantity?: number,
+  url?: string,
 ): string {
-  return whatsappUrl(buildProductInquiryMessage(productName, price, quantity));
+  return whatsappUrl(
+    buildProductInquiryMessage(productName, price, quantity, url),
+  );
 }

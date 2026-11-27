@@ -6,7 +6,10 @@ import { CreditCard, Heart, MessageCircle, Minus, Plus, ShoppingCart, Trash2 } f
 import Link from 'next/link';
 import { useCart } from '@/components/cart-provider';
 import { useWishlist } from '@/components/wishlist-provider';
+import { useProductInquiry } from '@/components/product-inquiry-context';
 import { whatsappProductInquiryUrl } from '@/lib/whatsapp';
+import { usePathname } from 'next/navigation';
+import { SITE_URL } from '@/utils/environments';
 
 interface AddToCartSectionProps {
   product: {
@@ -39,11 +42,25 @@ export function AddToCartSection({
   const { addToCart, removeFromCart, updateQuantity, getCartItem, isInCart } =
     useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
+  const { setProduct: setInquiryProduct } = useProductInquiry();
+  const pathname = usePathname();
   const cartItem = getCartItem(product.id);
   const productInCart = isInCart(product.id);
   const inWishlist = wishlistVariationId
     ? isInWishlist(wishlistVariationId)
     : false;
+
+  // Tell the floating WhatsApp button which product is on screen, so its
+  // message carries the name, the price and the link.
+  const productUrl = `${SITE_URL}${pathname}`;
+  useEffect(() => {
+    setInquiryProduct({
+      name: product.name,
+      price: product.price,
+      url: productUrl,
+    });
+    return () => setInquiryProduct(null);
+  }, [product.name, product.price, productUrl, setInquiryProduct]);
 
   useEffect(() => {
     if (cartItem) {
@@ -196,7 +213,12 @@ export function AddToCartSection({
           className="w-full h-12 text-base cursor-pointer border-[#0F7A3D] text-[#0F7A3D] hover:bg-[#0F7A3D]/10 hover:text-[#0F7A3D]"
         >
           <a
-            href={whatsappProductInquiryUrl(product.name, product.price, quantity)}
+            href={whatsappProductInquiryUrl(
+              product.name,
+              product.price,
+              quantity,
+              productUrl,
+            )}
             target="_blank"
             rel="noopener noreferrer"
           >

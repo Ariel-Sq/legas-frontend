@@ -1,6 +1,7 @@
 import type React from 'react';
 import { CartProvider } from '@/components/cart-provider';
 import { WishlistProvider } from '@/components/wishlist-provider';
+import { ProductInquiryProvider } from '@/components/product-inquiry-context';
 import { Header } from '@/components/header';
 import { Footer } from '@/components/footer';
 import { WhatsAppFab } from '@/components/whatsapp-fab';
@@ -26,14 +27,16 @@ export default async function ShopLayout({
   return (
     <WishlistProvider>
       <CartProvider>
-        {marquee.isActive && marquee.text.trim() && (
-          <MarqueeBar text={marquee.text} speed={marquee.speed} />
-        )}
-        <Header />
-        {children}
-        <Footer />
-        <WhatsAppFab />
-        <CookieNotice />
+        <ProductInquiryProvider>
+          {marquee.isActive && marquee.text.trim() && (
+            <MarqueeBar text={marquee.text} speed={marquee.speed} />
+          )}
+          <Header />
+          {children}
+          <Footer />
+          <WhatsAppFab />
+          <CookieNotice />
+        </ProductInquiryProvider>
       </CartProvider>
     </WishlistProvider>
   );
