@@ -30,7 +30,7 @@ async function customerHeaders(): Promise<Record<string, string>> {
   const headers: Record<string, string> = { ...auth };
   const cookieStore = await cookies();
   const sessionCookie = cookieStore.get('legas-session-id')?.value;
-  if (!('Authorization' in auth) && sessionCookie) {
+  if (sessionCookie) {
     headers['x-session-id'] = sessionCookie;
   }
   return headers;

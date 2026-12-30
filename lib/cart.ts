@@ -85,7 +85,11 @@ async function buildHeaders(sessionId?: string): Promise<Record<string, string>>
     'Content-Type': 'application/json',
     ...auth,
   };
-  if (!('Authorization' in auth) && sessionId) {
+  // Always send the anonymous session id as well. When a valid Bearer is
+  // present the backend ignores it; if the Bearer is rejected (expired or
+  // stale secret) the backend falls back to this same session instead of
+  // minting a fresh, empty cart on every request.
+  if (sessionId) {
     headers['x-session-id'] = sessionId;
   }
   return headers;

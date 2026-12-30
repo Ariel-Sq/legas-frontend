@@ -47,6 +47,8 @@ interface CartContextType {
   removeFromCart: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
+  /** Re-read the cart from the backend (e.g. after a stale checkout error). */
+  refreshCart: () => Promise<CartData>;
   getCartItem: (productId: string) => CartItem | undefined;
   isInCart: (productId: string) => boolean;
 }
@@ -100,12 +102,23 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
   const userId = session?.user?.id;
   const prevUserIdRef = useRef<string | undefined>('__initial__' as any);
+  // Incremented whenever a cart mutation starts so an in-flight refresh
+  // cannot overwrite the result of a newer mutation with stale data.
+  const mutationSeqRef = useRef(0);
+  const lastSyncRef = useRef(0);
 
   const { itemCount, subtotal } = calcTotals(optimisticItems);
 
-  function applyCartData(data: CartData) {
+  const applyCartData = useCallback((data: CartData) => {
     setServerItems(data.items);
-  }
+  }, []);
+
+  const refreshCart = useCallback(async () => {
+    const seq = mutationSeqRef.current;
+    const data = await fetchCart(userId);
+    if (mutationSeqRef.current === seq) setServerItems(data.items);
+    return data;
+  }, [userId]);
 
   const handleStaleSession = useCallback(() => {
     setServerItems([]);
@@ -126,7 +139,33 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       applyCartData(data);
       setLoading(false);
     });
-  }, [userId, status]);
+  }, [userId, status, applyCartData]);
+
+  // Resync when a cached tab regains focus or is restored from the bfcache
+  // (e.g. the cart was emptied after an approved payment in another tab).
+  useEffect(() => {
+    if (status === 'loading') return;
+    const sync = () => {
+      if (document.visibilityState !== 'visible') return;
+      const now = Date.now();
+      if (now - lastSyncRef.current < 500) return;
+      lastSyncRef.current = now;
+      void refreshCart();
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      lastSyncRef.current = 0;
+      sync();
+    };
+    window.addEventListener('focus', sync);
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      window.removeEventListener('focus', sync);
+      document.removeEventListener('visibilitychange', sync);
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, [status, refreshCart]);
 
   const addToCart = useCallback(
     (
@@ -150,6 +189,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         stock: 0,
       };
 
+      mutationSeqRef.current += 1;
       startTransition(async () => {
         setOptimisticItems({ type: 'add', item: optimisticItem });
         const result = await addToCartAction(product.id, quantity, userId);
@@ -168,7 +208,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         });
       });
     },
-    [userId, setOptimisticItems, handleStaleSession]
+    [userId, setOptimisticItems, handleStaleSession, applyCartData]
   );
 
   const removeFromCart = useCallback(
@@ -176,6 +216,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const item = serverItems.find((i) => i.id === productId);
       if (!item) return;
 
+      mutationSeqRef.current += 1;
       startTransition(async () => {
         setOptimisticItems({ type: 'remove', productId });
         const result = await removeFromCartAction(item.cartItemId, userId);
@@ -191,7 +232,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         toast.error('No pudimos quitar el producto del carrito');
       });
     },
-    [serverItems, userId, setOptimisticItems, handleStaleSession]
+    [serverItems, userId, setOptimisticItems, handleStaleSession, applyCartData]
   );
 
   const updateQuantity = useCallback(
@@ -199,6 +240,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const item = serverItems.find((i) => i.id === productId);
       if (!item) return;
 
+      mutationSeqRef.current += 1;
       startTransition(async () => {
         setOptimisticItems({ type: 'update', productId, quantity });
         const result =
@@ -217,10 +259,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         toast.error('No pudimos actualizar la cantidad');
       });
     },
-    [serverItems, userId, setOptimisticItems, handleStaleSession]
+    [serverItems, userId, setOptimisticItems, handleStaleSession, applyCartData]
   );
 
   const clearCart = useCallback(() => {
+    mutationSeqRef.current += 1;
     startTransition(async () => {
       setOptimisticItems({ type: 'clear' });
       try {
@@ -231,7 +274,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         toast.error('No pudimos vaciar el carrito');
       }
     });
-  }, [userId, setOptimisticItems]);
+  }, [userId, setOptimisticItems, applyCartData]);
 
   const getCartItem = useCallback(
     (productId: string) =>
@@ -256,6 +299,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         removeFromCart,
         updateQuantity,
         clearCart,
+        refreshCart,
         getCartItem,
         isInCart,
       }}

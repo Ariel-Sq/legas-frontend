@@ -4,9 +4,20 @@ import { cookies } from 'next/headers';
 import { BACKEND_URL } from '@/utils/environments';
 import { getAuthHeaders } from './server-auth';
 
-async function getSessionId(): Promise<string | undefined> {
+async function getSessionId(): Promise<string> {
   const cookieStore = await cookies();
-  return cookieStore.get('legas-session-id')?.value;
+  let sessionId = cookieStore.get('legas-session-id')?.value;
+  if (!sessionId) {
+    sessionId = crypto.randomUUID();
+    cookieStore.set('legas-session-id', sessionId, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 60 * 60 * 24 * 365,
+      path: '/',
+    });
+  }
+  return sessionId;
 }
 
 async function buildHeaders(
@@ -17,7 +28,9 @@ async function buildHeaders(
     'Content-Type': 'application/json',
     ...auth,
   };
-  if (!('Authorization' in auth) && sessionId) {
+  // Always include the anonymous session id: valid Bearer wins on the
+  // backend, while an invalid/expired one falls back to the same cart.
+  if (sessionId) {
     headers['x-session-id'] = sessionId;
   }
   return headers;
@@ -50,6 +63,17 @@ export interface CheckoutPreferenceResult {
    * turned real messages into an opaque "Server Components render" error.
    */
   error?: string;
+  /** Machine-readable failure so the checkout UI can react accordingly. */
+  code?: 'cart_empty';
+}
+
+const EMPTY_CART_MESSAGE =
+  'Tu carrito ya no tiene productos. Puede que se haya vaciado en otra pestaña o que tu sesión haya expirado. Revisá tu carrito antes de volver a pagar.';
+
+function isCartEmptyMessage(message: unknown): boolean {
+  return (
+    typeof message === 'string' && /cart\s+is\s+empty/i.test(message)
+  );
 }
 
 export async function createCheckoutPreference(
@@ -94,6 +118,9 @@ export async function createCheckoutPreference(
             'No hay stock suficiente de alguno de los productos del carrito. Ajustá las cantidades e intentá de nuevo.',
         };
       }
+      if (isCartEmptyMessage(error?.message)) {
+        return { error: EMPTY_CART_MESSAGE, code: 'cart_empty' };
+      }
       return {
         error:
           typeof error?.message === 'string'
@@ -124,6 +151,8 @@ export interface CardIntentResult {
   /** Amount the Brick must tokenize (always the backend-computed total). */
   amount?: number;
   error?: string;
+  /** Machine-readable failure so the checkout UI can react accordingly. */
+  code?: 'cart_empty';
 }
 
 /**
@@ -161,6 +190,9 @@ export async function createCardIntent(
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
+      if (isCartEmptyMessage(error?.message)) {
+        return { error: EMPTY_CART_MESSAGE, code: 'cart_empty' };
+      }
       return {
         error:
           typeof error?.message === 'string'

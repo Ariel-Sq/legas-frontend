@@ -129,7 +129,7 @@ export interface CheckoutSettings {
 }
 
 export function CheckoutClient({ settings }: { settings?: CheckoutSettings } = {}) {
-  const { items, subtotal, loading, clearCart } = useCart();
+  const { items, subtotal, loading, clearCart, refreshCart } = useCart();
   const { data: session } = useSession();
   const userId = session?.user?.id;
   const [currentStep, setCurrentStep] = useState(1);
@@ -148,6 +148,7 @@ export function CheckoutClient({ settings }: { settings?: CheckoutSettings } = {
     paymentOptions[0];
   const [isWorking, setIsWorking] = useState(false);
   const [error, setError] = useState('');
+  const [errorCode, setErrorCode] = useState<'cart_empty' | null>(null);
   // Set once an offline order is placed → success screen with WhatsApp CTA.
   // Snapshot taken when the order is placed: the backend clears the cart, so
   // the totals derived from it become 0 and cannot feed the success screen.
@@ -289,11 +290,35 @@ export function CheckoutClient({ settings }: { settings?: CheckoutSettings } = {
   // Guards double clicks / concurrent calls.
   const submittingRef = useRef(false);
 
+  // Show a checkout failure. When the backend reports an empty cart the
+  // client state is stale (or the session changed): resync it from the
+  // backend so the summary matches reality and the shopper gets a link to
+  // the cart instead of a retry that can never succeed on the same state.
+  const showCheckoutError = useCallback(
+    async (
+      message: string | undefined,
+      code: 'cart_empty' | undefined,
+      fallback: string
+    ) => {
+      setError(message || fallback);
+      setErrorCode(code === 'cart_empty' ? 'cart_empty' : null);
+      if (code === 'cart_empty') {
+        try {
+          await refreshCart();
+        } catch (err) {
+          console.error('Failed to resync cart:', err);
+        }
+      }
+    },
+    [refreshCart]
+  );
+
   const payWithMercadoPago = async () => {
     if (submittingRef.current) return;
     submittingRef.current = true;
     setIsWorking(true);
     setError('');
+    setErrorCode(null);
     let result;
     try {
       result = await withDeadline(
@@ -320,9 +345,13 @@ export function CheckoutClient({ settings }: { settings?: CheckoutSettings } = {
       return;
     }
     if (result.error || !result.checkoutUrl) {
-      setError(result.error || 'No pudimos iniciar el pago.');
       setIsWorking(false);
       submittingRef.current = false;
+      await showCheckoutError(
+        result.error,
+        result.code,
+        'No pudimos iniciar el pago.'
+      );
       return;
     }
     // Order + preference created (once); go straight to MercadoPago.
@@ -338,6 +367,7 @@ export function CheckoutClient({ settings }: { settings?: CheckoutSettings } = {
     submittingRef.current = true;
     setIsWorking(true);
     setError('');
+    setErrorCode(null);
     let result;
     try {
       result = await withDeadline(
@@ -362,9 +392,13 @@ export function CheckoutClient({ settings }: { settings?: CheckoutSettings } = {
       return;
     }
     if (result.error || !result.orderId || !result.amount) {
-      setError(result.error || 'No pudimos preparar el pago con tarjeta.');
       setIsWorking(false);
       submittingRef.current = false;
+      await showCheckoutError(
+        result.error,
+        result.code,
+        'No pudimos preparar el pago con tarjeta.'
+      );
       return;
     }
     setCardOrder({ orderId: result.orderId, amount: result.amount });
@@ -377,6 +411,7 @@ export function CheckoutClient({ settings }: { settings?: CheckoutSettings } = {
     submittingRef.current = true;
     setIsWorking(true);
     setError('');
+    setErrorCode(null);
     // Snapshot before the request: placing the order empties the cart.
     const amounts = {
       isPickupDeposit,
@@ -409,13 +444,18 @@ export function CheckoutClient({ settings }: { settings?: CheckoutSettings } = {
       return;
     }
     if (result.error || !result.orderId) {
-      setError(result.error || 'No pudimos registrar el pedido.');
       submittingRef.current = false;
-    } else {
-      // Backend already cleared the cart; sync the client badge.
-      setOfflineOrder({ orderId: result.orderId, ...amounts });
-      clearCart();
+      setIsWorking(false);
+      await showCheckoutError(
+        result.error,
+        result.code,
+        'No pudimos registrar el pedido.'
+      );
+      return;
     }
+    // Backend already cleared the cart; sync the client badge.
+    setOfflineOrder({ orderId: result.orderId, ...amounts });
+    clearCart();
     setIsWorking(false);
   };
 
@@ -432,6 +472,7 @@ export function CheckoutClient({ settings }: { settings?: CheckoutSettings } = {
    */
   const handleCardRejected = useCallback((message: string) => {
     setCardOrder(null);
+    setErrorCode(null);
     setError(message);
   }, []);
 
@@ -866,6 +907,7 @@ export function CheckoutClient({ settings }: { settings?: CheckoutSettings } = {
                             onClick={() => {
                               setPaymentMethod(option.key);
                               setError('');
+                              setErrorCode(null);
                             }}
                             className={`flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border px-1 py-2 text-center transition-colors ${
                               active
@@ -927,18 +969,27 @@ export function CheckoutClient({ settings }: { settings?: CheckoutSettings } = {
                   {error && (
                     <div className="rounded-lg bg-destructive/10 p-4 text-destructive text-sm mb-4 flex items-center justify-between gap-3">
                       <span>{error}</span>
-                      <button
-                        onClick={
-                          paymentMethod === 'mercadopago'
-                            ? payWithMercadoPago
-                            : paymentMethod === 'card'
-                              ? startCardPayment
-                              : placeOfflineOrder
-                        }
-                        className="shrink-0 inline-flex items-center gap-1 underline"
-                      >
-                        <RefreshCw className="h-3.5 w-3.5" /> Reintentar
-                      </button>
+                      {errorCode === 'cart_empty' ? (
+                        <Link
+                          href="/cart"
+                          className="shrink-0 inline-flex items-center gap-1 underline"
+                        >
+                          <ArrowLeft className="h-3.5 w-3.5" /> Ir al carrito
+                        </Link>
+                      ) : (
+                        <button
+                          onClick={
+                            paymentMethod === 'mercadopago'
+                              ? payWithMercadoPago
+                              : paymentMethod === 'card'
+                                ? startCardPayment
+                                : placeOfflineOrder
+                          }
+                          className="shrink-0 inline-flex items-center gap-1 underline"
+                        >
+                          <RefreshCw className="h-3.5 w-3.5" /> Reintentar
+                        </button>
+                      )}
                     </div>
                   )}
 

@@ -1,4 +1,4 @@
-import type { NextAuthOptions } from 'next-auth';
+import type { NextAuthOptions, Session } from 'next-auth';
 import GoogleProvider from 'next-auth/providers/google';
 import {
   BACKEND_URL,
@@ -6,6 +6,7 @@ import {
   GOOGLE_CLIENT_SECRET,
 } from '@/utils/environments';
 import { frontendKeyHeaders } from '@/utils/frontend-key';
+import { isBackendTokenExpired } from './backend-token';
 
 // Exchange the Google id_token for a backend-issued session JWT. The backend
 // verifies the id_token against Google, provisions the user on first sign-in,
@@ -141,7 +142,19 @@ export const authOptions: NextAuthOptions = {
         }
         token.backendToken = result.accessToken;
         token.backendUser = result.user as typeof token.backendUser;
-      } else if (trigger === 'update' && token.backendToken) {
+      }
+
+      // Drop an expired backend token instead of forwarding it: a stale
+      // Bearer makes the backend treat the caller as anonymous.
+      if (
+        token.backendToken &&
+        isBackendTokenExpired(token.backendToken as string)
+      ) {
+        delete token.backendToken;
+        delete token.backendUser;
+      }
+
+      if (trigger === 'update' && token.backendToken) {
         // Client called session.update() (e.g. after a profile save):
         // re-read the authoritative user so the cached copy stays fresh.
         const fresh = await fetchBackendUser(token.backendToken as string);
@@ -158,6 +171,13 @@ export const authOptions: NextAuthOptions = {
     // greeting) so a new internal field on the backend user DTO can't leak to
     // the browser by accident.
     async session({ session, token }) {
+      // No valid backend token: there is no usable session. Returning an
+      // empty object makes both getServerSession (returns null) and the
+      // /api/auth/session client fetch treat the caller as unauthenticated,
+      // instead of advertising a login the backend silently rejects.
+      if (!token.backendToken) {
+        return {} as Session;
+      }
       const u = (token.backendUser ?? {}) as Record<string, unknown>;
       const pick = <K extends string>(keys: K[]) =>
         Object.fromEntries(

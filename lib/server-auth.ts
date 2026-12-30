@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { getToken } from 'next-auth/jwt';
 import { NEXTAUTH_SECRET } from '@/utils/environments';
 import { frontendKeyHeaders } from '@/utils/frontend-key';
+import { isBackendTokenExpired } from './backend-token';
 
 /**
  * Build the auth headers for a server-to-server call to the backend.
@@ -29,7 +30,10 @@ export async function getAuthHeaders(): Promise<Record<string, string>> {
     secret: NEXTAUTH_SECRET,
   });
 
-  if (token?.backendToken) {
+  if (
+    token?.backendToken &&
+    !isBackendTokenExpired(token.backendToken as string)
+  ) {
     return {
       ...frontendKeyHeaders(),
       Authorization: `Bearer ${token.backendToken}`,
