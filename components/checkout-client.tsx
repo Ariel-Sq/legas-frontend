@@ -28,6 +28,7 @@ import { CardPaymentForm } from '@/components/card-payment-form';
 import { formatPrice, formatPriceDecimal } from '@/lib/utils';
 import {
   INSTALLMENT_COUNT,
+  INTEREST_FREE_INSTALLMENT_COUNT,
   LIST_PRICE_MARKUP,
   pickupDeposit,
 } from '@/lib/pricing';
@@ -69,8 +70,7 @@ const PAYMENT_OPTIONS: {
     key: 'card',
     short: 'Tarjeta',
     label: 'Tarjeta de crédito o débito',
-    description:
-      'Completás los datos acá mismo, sin salir del sitio. Hasta 12 cuotas.',
+    description: `Completás los datos acá mismo, sin salir del sitio. ${INTEREST_FREE_INSTALLMENT_COUNT} cuotas sin interés; hasta ${INSTALLMENT_COUNT} con interés de MercadoPago.`,
     icon: CreditCard,
   },
   {
@@ -901,9 +901,10 @@ export function CheckoutClient({ settings }: { settings?: CheckoutSettings } = {
 
                     {paymentMethod === 'card' && (
                       <p className="mt-2 text-xs text-muted-foreground">
-                        6 cuotas sin interés con Visa, Mastercard y Naranja.
-                        Amex no tiene cuotas sin interés. En más cuotas, el
-                        interés lo cobra MercadoPago.
+                        {INTEREST_FREE_INSTALLMENT_COUNT} cuotas sin interés
+                        con Visa, Mastercard y Naranja. Amex no tiene cuotas
+                        sin interés. En más cuotas, el interés lo cobra
+                        MercadoPago.
                       </p>
                     )}
 
@@ -1076,7 +1077,10 @@ export function CheckoutClient({ settings }: { settings?: CheckoutSettings } = {
                   ) : (
                     <>
                       <div className="flex justify-between text-sm text-primary">
-                        <span>Precio con tarjeta hasta 12 cuotas</span>
+                        <span>
+                          Precio con tarjeta · {INTEREST_FREE_INSTALLMENT_COUNT}{' '}
+                          cuotas sin interés
+                        </span>
                         <span>{formatPrice(total)}</span>
                       </div>
                       {hasCardPromo && (
@@ -1139,12 +1143,14 @@ export function CheckoutClient({ settings }: { settings?: CheckoutSettings } = {
 
                 <p className="mt-4 text-xs text-muted-foreground text-center bg-muted p-3 rounded-lg">
                   Los productos tienen dos precios: en efectivo o transferencia,
-                  y con tarjeta hasta 12 cuotas. Las 6 cuotas sin interés
-                  aplican a Visa, Mastercard y Naranja; Amex no tiene cuotas sin
-                  interés y en más de 6 cuotas el interés lo cobra MercadoPago.
-                  El envío no está incluido en el total: se cotiza según la zona
-                  antes del despacho. Si no aceptás el costo del envío, podés
-                  cancelar la compra sin cargo y te reintegramos el total.
+                  y con tarjeta hasta {INSTALLMENT_COUNT} cuotas. Las{' '}
+                  {INTEREST_FREE_INSTALLMENT_COUNT} cuotas sin interés aplican a
+                  Visa, Mastercard y Naranja; Amex no tiene cuotas sin interés y
+                  en más de {INTEREST_FREE_INSTALLMENT_COUNT} cuotas el interés
+                  lo cobra MercadoPago. El envío no está incluido en el total:
+                  se cotiza según la zona antes del despacho. Si no aceptás el
+                  costo del envío, podés cancelar la compra sin cargo y te
+                  reintegramos el total.
                 </p>
               </div>
             </div>

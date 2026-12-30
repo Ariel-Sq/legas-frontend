@@ -14,6 +14,7 @@ import type {
 import type { Review, ProductRatingSummary } from '@/lib/reviews';
 import { formatPrice, formatPriceDecimal } from '@/lib/utils';
 import {
+  INTEREST_FREE_INSTALLMENT_COUNT,
   listPrice,
 } from '@/lib/pricing';
 
@@ -238,7 +239,8 @@ export function ProductDetailClient({
                   Precio en efectivo o transferencia
                 </p>
                 <p className="mt-1 text-sm text-foreground">
-                  Precio con tarjeta hasta 12 cuotas{' '}
+                  Precio con tarjeta hasta {INTEREST_FREE_INSTALLMENT_COUNT}{' '}
+                  cuotas sin interés{' '}
                   {formatPriceDecimal(cardPrice)}
                   {mpPercent > 0 && (
                     <span className="ml-2 rounded bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">

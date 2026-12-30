@@ -9,6 +9,7 @@ import { ShoppingBag, Truck } from 'lucide-react';
 import Link from 'next/link';
 import { formatPrice, formatPriceDecimal } from '@/lib/utils';
 import {
+  INTEREST_FREE_INSTALLMENT_COUNT,
   listPrice,
 } from '@/lib/pricing';
 
@@ -111,7 +112,8 @@ export function CartContent() {
                 </div>
 
                 <p className="text-sm text-foreground">
-                  Precio con tarjeta hasta 12 cuotas{' '}
+                  Precio con tarjeta hasta {INTEREST_FREE_INSTALLMENT_COUNT}{' '}
+                  cuotas sin interés{' '}
                   <span className="font-semibold">
                     {formatPriceDecimal(listPrice(subtotal))}
                   </span>
@@ -128,8 +130,9 @@ export function CartContent() {
 
                 <p className="text-xs text-muted-foreground bg-muted p-3 rounded-lg">
                   Tenés dos precios: en efectivo o transferencia, y con tarjeta
-                  hasta 12 cuotas (15% más). El envío no está incluido: se cotiza
-                  según la zona antes del despacho.
+                  hasta {INTEREST_FREE_INSTALLMENT_COUNT} cuotas sin interés
+                  (15% más). El envío no está incluido: se cotiza según la zona
+                  antes del despacho.
                 </p>
 
                 <Button size="lg" className="w-full cursor-pointer" asChild>
