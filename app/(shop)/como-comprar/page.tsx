@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { WHATSAPP_DISPLAY, WHATSAPP_NUMBER } from '@/lib/whatsapp';
 import { EMAIL } from '@/lib/company';
-import { INTEREST_FREE_INSTALLMENT_COUNT } from '@/lib/pricing';
+import { CARD_INSTALLMENT_COUNT } from '@/lib/pricing';
 
 export const metadata: Metadata = {
   title: 'Cómo comprar',
@@ -37,7 +37,7 @@ const STEPS = [
   },
   {
     title: 'Elegí cómo pagar',
-    body: `Podés pagar online con MercadoPago (tarjeta de crédito, débito o dinero en cuenta, hasta ${INTEREST_FREE_INSTALLMENT_COUNT} cuotas sin interés) o pagar en efectivo o por transferencia coordinando con nosotros por WhatsApp. El precio cambia según el medio de pago y lo ves siempre antes de confirmar.`,
+    body: `Podés pagar online con MercadoPago (tarjeta de crédito, débito o dinero en cuenta, hasta ${CARD_INSTALLMENT_COUNT} cuotas) o pagar en efectivo o por transferencia coordinando con nosotros por WhatsApp. El precio cambia según el medio de pago y lo ves siempre antes de confirmar.`,
   },
   {
     title: 'Recibí la confirmación y seguí tu pedido',
@@ -55,8 +55,8 @@ const PAYMENTS = [
   {
     icon: CreditCard,
     title: 'MercadoPago con tarjeta',
-    detail: `Hasta ${INTEREST_FREE_INSTALLMENT_COUNT} cuotas sin interés con Visa, Mastercard y Naranja`,
-    body: `Pagás online en el momento, con tarjeta de crédito, débito o dinero en cuenta. El precio con tarjeta es un 15% más alto que el precio en efectivo o transferencia, y los dos se muestran antes de confirmar. Las ${INTEREST_FREE_INSTALLMENT_COUNT} cuotas sin interés aplican a Visa, Mastercard y Naranja; con Amex no hay cuotas sin interés. El pedido pasa a preparación cuando MercadoPago acredita el pago.`,
+    detail: `Hasta ${CARD_INSTALLMENT_COUNT} cuotas`,
+    body: `Pagás online en el momento, con tarjeta de crédito, débito o dinero en cuenta. El precio con tarjeta es un 15% más alto que el precio en efectivo o transferencia, y los dos se muestran antes de confirmar. El pedido pasa a preparación cuando MercadoPago acredita el pago.`,
   },
 ];
 
@@ -97,8 +97,7 @@ export default function HowToBuyPage() {
                 En cada producto ves los dos precios: el de{' '}
                 <strong>efectivo o transferencia</strong> y el de{' '}
                 <strong>
-                  tarjeta hasta {INTEREST_FREE_INSTALLMENT_COUNT} cuotas sin
-                  interés
+                  tarjeta hasta {CARD_INSTALLMENT_COUNT} cuotas
                 </strong>
                 . El que elijas al pagar es el que se cobra, sin sorpresas al
                 final.

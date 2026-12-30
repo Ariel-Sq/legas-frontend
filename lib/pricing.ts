@@ -8,15 +8,15 @@
  * (ecommerce-backend/src/payments/payment-method.config.ts).
  */
 /**
- * Interest-free installments advertised in the storefront. MercadoPago
- * configures this in the account; the code only mirrors it.
+ * Installments advertised with the card price in the storefront.
+ * MercadoPago shows the exact financing terms at checkout.
  */
-export const INTEREST_FREE_INSTALLMENT_COUNT = 6;
+export const CARD_INSTALLMENT_COUNT = 6;
 
 /**
  * Maximum number of installments offered at checkout (Card Payment Brick /
- * Checkout Pro). Plans beyond the interest-free count carry MP interest paid
- * by the shopper.
+ * Checkout Pro). Plans beyond the card-price installments carry MP interest
+ * paid by the shopper.
  */
 export const INSTALLMENT_COUNT = 12;
 export const LIST_PRICE_MARKUP = 0.15;

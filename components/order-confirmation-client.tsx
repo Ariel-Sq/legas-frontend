@@ -15,7 +15,7 @@ import { Separator } from '@/components/ui/separator';
 import type { Order } from '@/lib/orders-shared';
 import { whatsappOrderUrl } from '@/lib/whatsapp';
 import { formatPrice } from '@/lib/utils';
-import { INTEREST_FREE_INSTALLMENT_COUNT } from '@/lib/pricing';
+import { CARD_INSTALLMENT_COUNT } from '@/lib/pricing';
 
 interface OrderConfirmationClientProps {
   order: Order;
@@ -134,8 +134,8 @@ export function OrderConfirmationClient({
                   {order.total > order.subtotal ? (
                     <div className="flex justify-between text-muted-foreground">
                       <span>
-                        Precio con tarjeta hasta {INTEREST_FREE_INSTALLMENT_COUNT}{' '}
-                        cuotas sin interés
+                        Precio con tarjeta hasta {CARD_INSTALLMENT_COUNT}{' '}
+                        cuotas
                       </span>
                       <span>{formatPrice(order.total)}</span>
                     </div>

@@ -61,7 +61,7 @@ export default function TermsPage() {
               <p>
                 Los productos tienen dos precios: uno <strong>en efectivo o por
                 transferencia</strong> y otro <strong>con tarjeta hasta 6
-                cuotas sin interés</strong> (15% más alto). Los dos se muestran en la ficha
+                cuotas</strong> (15% más alto). Los dos se muestran en la ficha
                 del producto y el que corresponde al medio de pago elegido
                 aparece siempre en el resumen antes de confirmar la compra. Los
                 precios están expresados en pesos argentinos (ARS) e incluyen
